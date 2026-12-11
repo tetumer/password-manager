@@ -1,17 +1,30 @@
 # password-manager
 
-A local, encrypted CLI password vault. One master password (plus a secret iteration count) unlocks everything else — so you only ever have to remember two things.
+A local, encrypted command-line password vault written in Python. One master password plus a secret iteration count unlocks everything, so you only have to remember two things.
 
-Built to learn PBKDF2 key derivation and AES-GCM encryption hands-on, alongside coursework on AES/DES/RSA.
+Built to learn PBKDF2 key derivation and AES-GCM encryption hands-on, alongside coursework on AES, DES and RSA.
 
-## How it works (short version)
+> **This is a learning project and has not been security-audited.** Don't make it your only password manager.
 
-- Your master password + a random salt get run through **PBKDF2HMAC** (480,000+ iterations recommended) to produce an encryption key.
-- That key is used with **AES-GCM** to encrypt a JSON blob containing all your site/username/password entries.
-- Everything (salt + nonce + encrypted data) is saved to one file: `vault.dat`.
-- The **iteration count is never stored anywhere** — you type it in every time, same as the password. This makes it a second secret: even someone who knows your master password can't decrypt the vault without also knowing the exact iteration count.
+## Features
 
-## First-time setup (new machine)
+- Add an entry (site, username and password) to an encrypted vault
+- Generate a random 20-character password, or type your own
+- View the saved password for a site and username
+- List every site stored in the vault
+- Several usernames can be stored for the same site
+- Everything is saved in one encrypted file, `vault.dat`
+
+## How it works
+
+- Your master password and a random 16-byte salt go through **PBKDF2-HMAC-SHA256** to produce a 32-byte key.
+- That key encrypts a JSON document of all your entries with **AES-256-GCM**, using a fresh 12-byte nonce on every save.
+- `vault.dat` stores `salt + nonce + ciphertext`.
+- The **iteration count is never stored anywhere**. You type it in every time, like the password, so it works as a second secret. Someone who learns your master password still can't decrypt the vault without the exact iteration count.
+
+## Setup
+
+You need Python 3.
 
 ```
 git clone https://github.com/tetumer/password-manager.git
@@ -21,43 +34,43 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## Every time after that (same machine, new terminal)
+On Linux or macOS, activate the environment with `source venv/bin/activate` instead.
 
-You only need to reactivate the environment — no need to reinstall anything:
+## Usage
 
 ```
-cd password-manager
-venv\Scripts\activate
 python vault.py
 ```
 
-## Using the tool
+It asks for two things:
 
-Run `python vault.py`. It will ask for:
+1. **Master password.** The input is hidden, which is normal and not a bug.
+2. **Iteration count.** Use a large number, such as 600,000 or more, and **write it down somewhere safe outside this repo**. If you lose it, the vault can never be opened again.
 
-1. **Master password** — hidden input, won't show on screen (this is normal, not broken).
-2. **Iteration count** — the second secret. **Write this down somewhere safe outside this repo**, or you will lock yourself out of your own vault permanently.
-
-Then you'll see a menu:
+Then you get a menu:
 
 ```
 1. Add new entry
 2. View an entry
 3. List all sites
+x. Exit
 ```
 
-- **First time ever running this** (no `vault.dat` exists yet): you're setting a NEW master password and iteration count. Whatever you choose here becomes permanent — you cannot change them without decrypting and re-encrypting everything (not yet built).
-- **Every time after**: you must enter the *exact same* master password and iteration count you used originally, or you'll get an `InvalidTag` error — this means wrong password, wrong iteration count, or both. There is no "forgot password" recovery. If you lose either secret, the vault is permanently unreadable.
+- **First run** (no `vault.dat` yet): the password and iteration count you enter become permanent. There is no way to change them yet.
+- **Later runs:** enter exactly the same master password and iteration count. A wrong value gives an `InvalidTag` error. There is no password recovery.
 
-## Important reminders (to future me)
+## Keep in mind
 
-- `vault.dat` contains your real encrypted passwords — it is `.gitignore`'d and must **never** be pushed to GitHub.
-- The iteration count is not written down in the code or the file on purpose. If you forget it, nothing can recover your vault. Store it somewhere separate from this repo (not in your head only, ideally).
-- `venv/` is also gitignored — always run `pip install -r requirements.txt` fresh on a new machine instead of expecting it to carry over.
+- `vault.dat` holds your encrypted passwords. It is listed in `.gitignore` and must never be pushed to GitHub.
+- `venv/` is also ignored. On a new machine, run `pip install -r requirements.txt` again.
 
-## Known limitations (not yet built)
+## Known limitations
 
-- No way to change master password or iteration count without manual re-encryption.
-- No delete-entry option yet.
-- No password generator yet (currently type your own password per entry).
-- Wrong password/iteration count crashes with a raw Python traceback instead of a clean error message.
+- No way to change the master password or iteration count.
+- No option to delete an entry.
+- A wrong password or iteration count crashes with a Python traceback instead of a clean error message.
+- Passwords are printed to the terminal in plain text when you view them.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
